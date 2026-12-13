@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Покорми medk1d булочками!</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+        body {
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            height: 100vh;
+            overflow: hidden;
+            color: #4a2c18;
+        }
+        .header {
+            width: 100%;
+            max-width: 450px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(8px);
+            border-bottom-left-radius: 20px;
+            border-bottom-right-radius: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        .stat {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .stat span {
+            color: #d9534f;
+            font-size: 22px;
+        }
+        .game-area {
+            position: relative;
+            width: 100%;
+            max-width: 420px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+        .photo-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 340px;
+            aspect-ratio: 3 / 4;
+            border-radius: 24px;
+            overflow: hidden;
+            box-shadow: 0 12px 30px rgba(74, 44, 24, 0.25);
+            border: 5px solid #fff;
+            background: #ffe5d9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .photo-wrapper.nom {
+            transform: scale(1.06);
+        }
+        .photo-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            pointer-events: none;
+        }
+        /* Зона рта для попадания булочки */
+        .mouth-zone {
+            position: absolute;
+            top: 52%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90px;
+            height: 70px;
+            border-radius: 50%;
+            /* Раскомментируй строку ниже, если захочешь увидеть зону рта */
+            /* border: 2px dashed rgba(255, 0, 0, 0.5); */
+            z-index: 5;
+        }
+        .fallback-upload {
+            text-align: center;
+            padding: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .fallback-upload label {
+            background: #e07a5f;
+            color: white;
+            padding: 10px 16px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        .tray {
+            width: 100%;
+            max-width: 450px;
+            height: 130px;
+            background: rgba(255, 255, 255, 0.85);
+            border-top-left-radius: 28px;
+            border-top-right-radius: 28px;
+            box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .hint {
+            font-size: 14px;
+            color: #7f5539;
+            margin-bottom: 8px;
+        }
+        .bun-slot {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .bun {
+            font-size: 64px;
+            cursor: grab;
+            filter: drop-shadow(0 6px 8px rgba(0,0,0,0.2));
+            transition: transform 0.1s;
+            z-index: 100;
+            line-height: 1;
+        }
+        .bun:active {
+            cursor: grabbing;
+            transform: scale(1.15);
+        }
+        .floating-text {
+            position: absolute;
+            font-weight: 900;
+            font-size: 24px;
+            color: #ff595e;
+            text-shadow: 0 2px 4px rgba(255,255,255,0.9);
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+            z-index: 50;
+        }
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+            100% { opacity: 0; transform: translate(-50%, -60px) scale(1.2); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <div class="stat">Булочек: <span id="score">0</span></div>
+        <div class="stat">Рекорд: <span id="best">0</span></div>
+    </div>
+
+    <div class="game-area">
+        <div class="photo-wrapper" id="photoBox">
+            <img id="charImg" src="medk1d.jpg" alt="medk1d" onerror="showFallback()">
+            <div class="mouth-zone" id="mouthZone"></div>
+            <div class="fallback-upload" id="fallbackBox">
+                <div>Не найден файл <b>medk1d.jpg</b></div>
+                <label>
+                    Выбрать фото вручную
+                    <input type="file" accept="image/*" style="display:none" onchange="loadManualPhoto(event)">
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <div class="tray">
+        <div class="hint">Тяни выпечку ко рту!</div>
+        <div class="bun-slot" id="bunSlot"></div>
+    </div>
+
+    <script>
+        const buns = ['🥐', '🥯', '🍩', '🥨', '🧁', '🥖'];
+        const phrases = ['Хрум!', 'Ням!', 'Вкусно!', '+1 булочка!', 'Ещё!'];
+        
+        let score = 0;
+        let best = localStorage.getItem('medk1d_best') || 0;
+        document.getElementById('best').textContent = best;
+
+        const bunSlot = document.getElementById('bunSlot');
+        const mouthZone = document.getElementById('mouthZone');
+        const photoBox = document.getElementById('photoBox');
+
+        // Генератор звука хруста через Web Audio API (без внешних файлов)
+        let audioCtx;
+        function playCrunchSound() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            // Делаем 3 быстрых коротких импульса шума, имитирующих хруст корочки
+            const crunchTimes = [0, 0.06, 0.13];
+            crunchTimes.forEach((delay, index) => {
+                const duration = 0.055;
+                const bufferSize = audioCtx.sampleRate * duration;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+
+                for (let i = 0; i < bufferSize; i++) {
+                    // Затухающий белый шум
+                    const env = 1 - (i / bufferSize);
+                    data[i] = (Math.random() * 2 - 1) * env;
+                }
+
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+
+                // Полосовой фильтр для "сухого" хлебного тембра
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.value = 1100 + index * 300;
+                filter.Q.value = 1.2;
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.6, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + delay + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                noise.start(audioCtx.currentTime + delay);
+            });
+        }
+
+        function spawnBun() {
+            bunSlot.innerHTML = '';
+            const bun = document.createElement('div');
+            bun.className = 'bun';
+            bun.textContent = buns[Math.floor(Math.random() * buns.length)];
+            bunSlot.appendChild(bun);
+
+            let isDragging = false;
+            let startX, startY;
+
+            const onDown = (e) => {
+                isDragging = true;
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                
+                const rect = bun.getBoundingClientRect();
+                startX = clientX - rect.left - rect.width / 2;
+                startY = clientY - rect.top - rect.height / 2;
+
+                bun.style.position = 'fixed';
+                bun.style.left = (clientX - rect.width / 2) + 'px';
+                bun.style.top = (clientY - rect.height / 2) + 'px';
+            };
+
+            const onMove = (e) => {
+                if (!isDragging) return;
+                e.preventDefault();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                
+                const rect = bun.getBoundingClientRect();
+                bun.style.left = (clientX - rect.width / 2 - startX) + 'px';
+                bun.style.top = (clientY - rect.height / 2 - startY) + 'px';
+
+                checkFeed(clientX, clientY);
+            };
+
+            const onUp = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                // Возвращаем булочку на поднос, если не донесли
+                bun.style.position = 'static';
